@@ -1,0 +1,28 @@
+.system-stats {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.stat-pill {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: var(--radius);
+  background: var(--panel-elevated);
+  border: 1px solid var(--border);
+  font-size: 0.8rem;
+}
+
+.stat-value {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.stat-label {
+  color: var(--text-secondary);
+}
+
+.stat-pill.running .stat-value { color: var(--running); }
+.stat-pill.stalled .stat-value { color: var(--stalled); }
+.stat-pill.failed .stat-value { color: var(--danger); }

@@ -1,0 +1,38 @@
+.lane-board {
+  padding: 0 var(--spacing) var(--spacing) var(--spacing);
+  overflow-y: auto;
+}
+
+.lane-board-empty {
+  padding: 3rem var(--spacing);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 200px;
+}
+
+/* Grid layout rules */
+.lane-grid {
+  display: grid;
+  gap: var(--spacing);
+  grid-template-columns: 1fr; /* Mobile default */
+  align-items: stretch;
+}
+
+/* Tablet (min-width: 768px): 2 columns */
+@media (min-width: 768px) {
+  .lane-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Desktop (min-width: 1200px): 3 columns */
+@media (min-width: 1200px) {
+  .lane-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.lane-grid-item {
+  height: 100%;
+}

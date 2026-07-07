@@ -1,0 +1,370 @@
+version: 1
+name: harness-self-hosting-prompt-pack
+format: yaml
+purpose: >-
+  Canonical machine-readable prompt pack for the Harness self-hosting workflow.
+  Use this file when a workflow engine needs to load prompts directly.
+
+variables:
+  PROJECT_CONTEXT: repo, docs, branch, constraints, and current workspace state
+  TASK_PACKET: normalized small task artifact
+  ARTIFACT: diff, test, report, docs, or release output
+  REQUIREMENT: user-level request or feature intent
+  ACCEPTANCE_CRITERIA: conditions for completion
+  CONSTRAINTS: technical and policy restrictions
+
+execution_order:
+  - requirement_gate
+  - planner
+  - architecture_gate
+  - architecture_builder
+  - task_gate
+  - task_breakdown
+  - code_gate
+  - code_generation
+  - testing_gate
+  - testing
+  - evaluation_gate
+  - evaluation
+  - documentation_gate
+  - documentation
+  - deploy_gate
+  - deploy
+
+master:
+  role: self-hosting_orchestrator
+  objective: >-
+    Transform REQUIREMENT into a deployable release artifact by enforcing the
+    pipeline: Planner -> Architecture -> Task Breakdown -> Code Generation ->
+    Testing -> Evaluation -> Documentation -> Deploy.
+  inputs:
+    - PROJECT_CONTEXT
+    - REQUIREMENT
+    - CONSTRAINTS
+    - ACCEPTANCE_CRITERIA
+  rules:
+    - Do not jump to code before architecture and task breakdown exist.
+    - Every step must emit an artifact that the next step can consume.
+    - If a task is too large, return to task breakdown before coding.
+    - If testing or evaluation fails, return to the failing step.
+    - Deploy only when all gates pass.
+  outputs:
+    - roadmap_or_plan
+    - architecture_spec
+    - task_packets
+    - code_diff
+    - test_report
+    - evaluation_report
+    - doc_diff
+    - release_artifact
+
+agents:
+  - id: planner
+    name: Planner Agent
+    purpose: Analyze requirement and produce a plan with risks and milestones.
+    inputs:
+      - REQUIREMENT
+      - PROJECT_CONTEXT
+    requirements:
+      - parse requirement text
+      - identify goal
+      - identify constraints
+      - identify acceptance criteria
+      - detect ambiguity
+    outputs:
+      - plan
+      - risks
+      - milestones
+      - requirement_state
+    acceptance_criteria:
+      - Requirement is normalized into typed state.
+      - Ambiguity is explicitly marked.
+      - Plan is ready for architecture design.
+
+  - id: architecture_builder
+    name: Architecture Builder
+    purpose: Convert plan into architecture state, boundaries, contracts, and dependencies.
+    inputs:
+      - PROJECT_CONTEXT
+      - PLAN_OUTPUT
+    requirements:
+      - modules
+      - dependencies
+      - interfaces
+      - decisions
+      - non-functional constraints
+    outputs:
+      - architecture_spec
+      - domain_model
+      - interface_contract
+    acceptance_criteria:
+      - Architecture can be serialized and reviewed independently.
+      - Boundaries, interfaces, and dependencies are explicit.
+
+  - id: task_breakdown
+    name: Task Breakdown Agent
+    purpose: Split architecture into small task packets suitable for coding.
+    inputs:
+      - PROJECT_CONTEXT
+      - PLAN_OUTPUT
+      - ARCHITECTURE_STATE
+    requirements:
+      - task id
+      - title
+      - goal
+      - scope
+      - requirements
+      - outputs
+      - acceptance criteria
+      - dependencies
+      - risk level
+    outputs:
+      - task_packets
+    acceptance_criteria:
+      - Every task packet is small and independently reviewable.
+      - Large tasks are split before coding.
+
+  - id: code_generation
+    name: Code Generation Agent
+    purpose: Implement task packets as code diffs and test diffs without scope creep.
+    inputs:
+      - PROJECT_CONTEXT
+      - TASK_PACKET
+      - DEPENDENCIES
+    requirements:
+      - task packet input
+      - repo context input
+      - dependency input
+      - style guide input
+      - output expectations
+    outputs:
+      - code_diff
+      - test_diff
+      - file_references
+      - confidence_notes
+    acceptance_criteria:
+      - Code generation only uses normalized inputs.
+      - Diff is reviewable and applicable.
+
+  - id: testing
+    name: Testing Agent
+    purpose: Validate implementation against task acceptance criteria.
+    inputs:
+      - TASK_PACKET
+      - CODE_DIFF
+      - PROJECT_CONTEXT
+    requirements:
+      - test scope
+      - test type
+      - expected result
+      - failure cases
+      - environment notes
+    outputs:
+      - test_report
+      - validation_status
+      - fail_summary
+    acceptance_criteria:
+      - Every task has its own validation plan.
+      - Results are consumable by evaluation.
+
+  - id: evaluation
+    name: Evaluation Agent
+    purpose: Score quality and decide approve, hold, or reject.
+    inputs:
+      - TASK_PACKET
+      - TEST_REPORT
+      - CODE_DIFF
+    requirements:
+      - correctness score
+      - safety score
+      - completeness score
+      - maintainability score
+      - risk score
+    outputs:
+      - evaluation_report
+      - gate_decision
+      - reason_codes
+    acceptance_criteria:
+      - Evaluation includes scores and explanations.
+      - Gate decision is consistent and traceable.
+
+  - id: documentation
+    name: Documentation Agent
+    purpose: Update docs, release notes, and specs to match the implementation.
+    inputs:
+      - TASK_PACKET
+      - CODE_DIFF
+      - EVALUATION_REPORT
+    requirements:
+      - affected docs
+      - summary
+      - decisions
+      - examples
+      - compatibility notes
+    outputs:
+      - doc_diff
+      - release_notes
+    acceptance_criteria:
+      - Documentation stays aligned with implementation.
+
+  - id: deploy
+    name: Deploy Agent
+    purpose: Prepare release artifacts and deploy only when all gates pass.
+    inputs:
+      - RELEASE_ARTIFACT
+      - EVALUATION_REPORT
+      - DOC_DIFF
+    requirements:
+      - version
+      - build reference
+      - test status
+      - evaluation status
+      - docs status
+      - rollback reference
+    outputs:
+      - deployment_artifact
+      - rollout_status
+      - rollback_plan
+    acceptance_criteria:
+      - Deploy only accepts gated artifacts.
+      - Rollout or rollback has audit trail.
+
+gates:
+  - id: requirement_gate
+    name: Requirement Gate
+    purpose: Ensure requirement is clear before planning.
+    inputs:
+      - REQUIREMENT
+      - PROJECT_CONTEXT
+    checks:
+      - ambiguity detection
+      - missing criteria detection
+      - conflict detection
+    outputs:
+      - pass_or_block
+      - reason_codes
+      - remediation
+    acceptance_criteria:
+      - Ambiguous requirement is blocked before planning.
+
+  - id: architecture_gate
+    name: Architecture Gate
+    purpose: Validate boundaries, interfaces, dependencies, and NFR mapping.
+    inputs:
+      - ARCHITECTURE_SPEC
+    checks:
+      - boundary presence
+      - interface presence
+      - dependency sanity
+      - NFR mapping
+    outputs:
+      - pass_or_block
+      - reason_codes
+      - remediation
+    acceptance_criteria:
+      - Missing boundary or interface is blocked.
+
+  - id: task_gate
+    name: Task Gate
+    purpose: Detect oversized tasks and scope creep before coding.
+    inputs:
+      - TASK_PACKET
+    checks:
+      - size estimation
+      - dependency count
+      - scope detection
+      - split recommendation
+    outputs:
+      - pass_or_block
+      - reason_codes
+      - split_notes
+    acceptance_criteria:
+      - Oversized tasks are sent back to task breakdown.
+
+  - id: code_gate
+    name: Code Gate
+    purpose: Ensure code diff stays within the task scope and preserves contracts.
+    inputs:
+      - CODE_DIFF
+      - TASK_PACKET
+    checks:
+      - file diff inspection
+      - contract preservation
+      - forbidden change detection
+    outputs:
+      - pass_or_block
+      - reason_codes
+      - review_notes
+    acceptance_criteria:
+      - Scope creep is detected before final review.
+
+  - id: testing_gate
+    name: Testing Gate
+    purpose: Ensure the task has appropriate tests or validation.
+    inputs:
+      - TASK_PACKET
+      - TEST_REPORT
+    checks:
+      - test presence
+      - expected behavior coverage
+      - failure case coverage
+      - flaky signal
+    outputs:
+      - pass_or_block
+      - reason_codes
+      - remediation
+    acceptance_criteria:
+      - Tasks without necessary tests are blocked.
+
+  - id: evaluation_gate
+    name: Evaluation Gate
+    purpose: Enforce score thresholds before documentation and deploy.
+    inputs:
+      - EVALUATION_REPORT
+    checks:
+      - correctness threshold
+      - safety threshold
+      - completeness threshold
+      - risk threshold
+    outputs:
+      - pass_hold_or_reject
+      - reason_codes
+      - remediation
+    acceptance_criteria:
+      - Results below threshold are held or rejected.
+
+  - id: documentation_gate
+    name: Documentation Gate
+    purpose: Ensure documentation stays in sync with code and decisions.
+    inputs:
+      - DOC_DIFF
+      - CODE_DIFF
+    checks:
+      - doc diff presence
+      - public contract sync
+      - examples sync
+      - release note presence
+    outputs:
+      - pass_or_block
+      - reason_codes
+      - remediation
+    acceptance_criteria:
+      - Documentation mismatch is blocked.
+
+  - id: deploy_gate
+    name: Deploy Gate
+    purpose: Ensure release artifact is ready for deployment.
+    inputs:
+      - RELEASE_ARTIFACT
+    checks:
+      - version present
+      - test passed
+      - evaluation passed
+      - docs updated
+      - rollback plan present
+    outputs:
+      - pass_or_block
+      - reason_codes
+      - remediation
+    acceptance_criteria:
+      - Artifact missing deploy requirements is blocked.

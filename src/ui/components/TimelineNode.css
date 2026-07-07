@@ -1,0 +1,34 @@
+.timeline-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 0.5rem;
+  min-width: 80px;
+  position: relative;
+}
+
+.node-status-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  margin-bottom: 0.5rem;
+  border: 2px solid transparent;
+}
+
+.timeline-node.success .node-status-dot { background-color: var(--success); }
+.timeline-node.running .node-status-dot { background-color: var(--running); }
+.timeline-node.stalled .node-status-dot { background-color: var(--stalled); }
+.timeline-node.failed .node-status-dot { background-color: var(--danger); }
+.timeline-node.queued .node-status-dot { background-color: var(--text-secondary); }
+
+.node-label {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.node-timestamp {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+}

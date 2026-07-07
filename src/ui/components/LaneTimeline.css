@@ -1,0 +1,7 @@
+/* LaneTimeline styles */
+.lane-timeline {
+  display: flex;
+  overflow-x: auto;
+  gap: var(--spacing);
+  padding: var(--spacing);
+}

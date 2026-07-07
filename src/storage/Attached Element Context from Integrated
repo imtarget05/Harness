@@ -1,0 +1,29 @@
+Attached Element Context from Integrated Browser
+
+Element: html
+
+URL: http://localhost:5180/
+
+HTML Path: html
+
+Outer HTML:
+```html
+<html><head></head><body></body></html>
+```
+
+Dimensions:
+- top: 0px
+- left: 0px
+- width: 675px
+- height: 8px
+
+CSS:
+```css
+
+
+/* Resolved values */
+display: block;
+height: 8px;
+view-transition-name: root /*UA*/;
+width: 675px;
+```
